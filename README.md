@@ -2,23 +2,30 @@
 
 The **Digitalisation AIO (All-In-One) Package** is a comprehensive Docker-based stack that integrates tools for automation, data management, and visualisation. It is designed to facilitate efficient workflows, seamless communication, and insightful analysis.
 
-> ⚠️ **IMPORTANT:** This repository has two major versions with different OpenPLC implementations.
+> 🎓 **For education purposes only.** This package is designed for teaching and learning, and is **not** suitable for production use as supplied. Its default passwords are published in this repository, and security has been kept simple on purpose. See the [Disclaimer](#disclaimer) before using it for anything else.
 
-| Version | OpenPLC Runtime | Control Method | Branch | Status |
-|---------|----------------|----------------|--------|--------|
-| **v2.x** | Runtime v4 (headless) | OpenPLC Editor via REST API | `main` | ✅ **Current** |
-| **v1.x** | Runtime v3 (web UI) | Web browser at :8080 | `v1` | 🔧 Maintenance |
+> ⚠️ **IMPORTANT:** The latest version is **Version 3**, on the `main` branch. Older versions are kept on their own branches.
+
+| Version | OpenPLC Runtime | Control Method | Host ports | Branch | Status |
+|---------|----------------|----------------|------------|--------|--------|
+| **v3.x** | Runtime v4 (headless) | OpenPLC Editor via REST API | Standard port + 10000 (OpenPLC 8443) | `main` | ✅ **Current** |
+| **v2.x** | Runtime v4 (headless) | OpenPLC Editor via REST API | Standard ports | `v2` | 🔧 Maintenance |
+| **v1.x** | Runtime v3 (web UI) | Web browser at :8080 | Standard ports | `v1` | 🔧 Maintenance |
+
+To use an older version, clone its branch instead, e.g. `git clone -b v2 https://github.com/ctch3ng/Digitalisation-AIO-Package.git`, or pick the branch on GitHub before using **Code → Download ZIP**.
 
 ## 📋 Choose Your Version
 
-### Version 2.0 (Latest) - **Recommended for new installations**
+### Version 3 (Latest) - **Recommended for new installations**
 
 **Key Features:**
 - ✅ OpenPLC Runtime v4 (headless)
-- ✅ Controlled via OpenPLC Editor desktop application
-- ✅ REST API interface (port 8443)
-- ✅ No web interface - program upload via Editor only
-- ✅ Modern architecture
+- ✅ OpenPLC Runtime controlled via the OpenPLC Editor desktop application
+- ✅ OpenPLC Runtime REST API interface (port 8443)
+- ✅ OpenPLC Runtime has no web interface - program upload via the OpenPLC Editor only
+- ✅ PostgreSQL 18 (TimescaleDB), Node-RED 5, latest Grafana and Mosquitto 2
+- ✅ Host ports moved to standard + 10000 to avoid clashes with existing software
+- ✅ Works on macOS, Windows (WSL2) and Linux
 
 ## Components
 - **Node-RED**: Automates workflows and orchestrates communication.
@@ -30,7 +37,7 @@ The **Digitalisation AIO (All-In-One) Package** is a comprehensive Docker-based 
 ---
 
 ## Key Features
-- Pre-configured Mosquitto broker with secure authentication.
+- Pre-configured Mosquitto broker with username and password authentication.
 - Node-RED flows demonstrating:
   - MQTT communication.
   - PostgreSQL integration for database creation and data management.
@@ -83,19 +90,28 @@ cd Digitalisation-AIO-Package/
 ```bash
 sudo docker compose up -d
 ```
-🚨 If step 3 above ends up with permission issues, you may need to further run the following as well to provide adequate access rights.
+🔄 **Updating to the latest versions.** `docker compose up -d` reuses the images already on your computer, so the package keeps working offline and doesn't change unexpectedly. When you are asked to update (e.g. at the start of term), run the following. It downloads the newest images and recreates only the containers that changed. Your Node-RED flows, Grafana settings and database are kept.
 ```bash
-sudo chmod -R 777 ./Digitalisation-AIO-Package/
+sudo docker compose up -d --pull always
 ```
-4. Access the services:
-- Node-RED: [http://localhost:1880](http://localhost:1880)
-- Grafana: [http://localhost:3000](http://localhost:3000)
-- OpenPLC Runtime: Access via OpenPLC Editor desktop applicaiton. Download and install separately.
+Note: `docker compose start` and the play button in Docker Desktop never update anything; they only restart the existing containers.
+
+4. Access the services. To avoid clashing with other software on your computer, each host port is the standard port **+ 10000** (OpenPLC is the only exception):
+
+| Service | From your computer | Between containers (Node-RED, Grafana) |
+|---|---|---|
+| Node-RED | [http://localhost:11880](http://localhost:11880) | `digitalisation-aio-package-nodered-1:1880` |
+| Grafana | [http://localhost:13000](http://localhost:13000) | `digitalisation-aio-package-grafana-1:3000` |
+| PostgreSQL | `localhost:15432` | `digitalisation-aio-package-postgres-1:5432` |
+| MQTT (Mosquitto) | `localhost:11883` | `digitalisation-aio-package-mosquitto-1:1883` |
+| OpenPLC Runtime | `localhost:8443` via the OpenPLC Editor (download and install separately) | `digitalisation-aio-package-openplc-runtime-1:8443` |
+
+OpenPLC stays on 8443 because the OpenPLC Editor only connects to that port. Its data lives in memory, so after the container restarts, create the runtime login again from the Editor.
 
 # Node-RED Demo (Post-installation Steps)
 Under `Manage palette`, search and install the following modules.
   - `node-red-contrib-postgresql`
-  - `node-red-dashboard`
+  - `@flowfuse/node-red-dashboard`
   - `node-red-contrib-modbus`
   - `node-red-contrib-lfo`
     
@@ -135,9 +151,9 @@ Note: Docker containers can reach out to each other via their container names; b
 # [Optional] Updating Mosquitto's credentials (Again, you can skip this if you just want to give it a test drive)
 - Enter the Mosquitto container:
 ```bash
-docker exec -it digitalisation-aio-mosquitto sh
+docker exec -it digitalisation-aio-package-mosquitto-1 sh
 ```
-  - (Use `docker ps` to confirm the container name. Here, the name in the example is `digitalisation-aio-mosquitto`)
+  - (Use `docker ps` to confirm the container name if this does not work.)
 
 - Navigate to the password file directory:
 ```bash
@@ -157,3 +173,29 @@ mosquitto_passwd -U passwordfile
 ```bash
 exit
 ```
+
+---
+
+# Appendix: Upgrading from Version 2 to Version 3
+
+Version 3 moves Node-RED from version 4 (Node.js 22) to version 5 (Node.js 24). If Node-RED says *Flows stopped due to missing node types* after the upgrade, rebuild the palette modules for the new Node.js version, then restart Node-RED. Run these inside the `Digitalisation-AIO-Package` folder:
+```bash
+sudo docker compose exec -w /data nodered npm rebuild
+sudo docker compose restart nodered
+```
+
+---
+
+# Disclaimer
+
+This package is provided **for education purposes only**, to support teaching and learning about Industry 4.0 and digitalisation. It is **not** intended for use in a production environment.
+
+- **Default credentials are public.** The passwords for PostgreSQL, Grafana and Mosquitto are published in this repository, so anyone who reads it knows them.
+- **Security is kept simple on purpose.** Services are exposed on your computer's network ports, database connections are not encrypted, and the OpenPLC Runtime keeps its settings in memory only.
+- **For any production or real-world use**, you must at least:
+  - enforce strong, unique passwords for every service and keep them out of version control;
+  - harden security, e.g. enable TLS/encryption, restrict network access with a firewall, and expose only the ports you need;
+  - keep every component updated, and follow the security guidance of each upstream project (PostgreSQL/TimescaleDB, Node-RED, Grafana, Eclipse Mosquitto and OpenPLC);
+  - put backups and monitoring in place.
+
+This package is provided "as is", without warranty of any kind. The authors and contributors are **not responsible for any loss, damage or other consequences** arising from the use of this package. You use it at your own risk.

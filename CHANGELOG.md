@@ -2,6 +2,25 @@
 
 All notable changes to this project will be documented in this file.
 
+## [2.1.0] - 2026-12-21
+
+### Changed
+- Host ports are now the standard port + 10000 (Node-RED 11880, Grafana 13000, PostgreSQL 15432, MQTT 11883); OpenPLC stays on 8443. Ports between containers are unchanged.
+- Documented `docker compose up -d --pull always` as the one command to update every image to its newest version.
+- Grafana image changed from `grafana/grafana-oss` (no longer updated) to `grafana/grafana`.
+- Mosquitto pinned to `eclipse-mosquitto:2` (newest 2.x).
+- PostgreSQL upgraded from 16 to 18 (`timescale/timescaledb-ha:pg18`). Existing PostgreSQL 16 data is not carried over.
+- Node-RED upgraded from 4.x on Node.js 22 to 5.x on Node.js 24 (`nodered/node-red:5`). Palette modules with native code installed under the old version need `npm rebuild` (see README).
+- Removed the unused `postgres-16-data/` and `openplc-runtime-data/` folders.
+- Compose project name fixed to `digitalisation-aio-package`, so container names no longer depend on the folder name.
+
+### Fixed
+- PostgreSQL data was not being saved to `postgres-16-data/` (wrong path for the timescaledb-ha image). It now uses the Docker volume `postgres-18-data`, which survives image updates.
+- OpenPLC Runtime on macOS: runtime folder is now in-memory (tmpfs) instead of a bind mount.
+
+### Removed
+- Unused Mosquitto port 9001 mapping (no WebSockets listener was configured).
+
 ## [2.0.0] - 2026-01-15
 
 ### ⚠️ BREAKING CHANGES

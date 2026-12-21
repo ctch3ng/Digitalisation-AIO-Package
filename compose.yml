@@ -1,69 +1,111 @@
+# Digitalisation AIO Package
+#
+# Host ports (what you type on your own computer) = standard port + 10000:
+#   Node-RED              http://localhost:11880   (standard 1880)
+#   Grafana               http://localhost:13000   (standard 3000)
+#   PostgreSQL            localhost:15432          (standard 5432)
+#   MQTT (Mosquitto)      localhost:11883          (standard 1883)
+#   MQTT WebSockets       localhost:19001          (standard 9001, disabled by default)
+#   OpenPLC Runtime       8443  <- the one exception: the OpenPLC Editor only connects to 8443
+#
+# Containers still talk to each other on the standard internal ports, e.g.
+# digitalisation-aio-package-postgres-1:5432 and digitalisation-aio-package-mosquitto-1:1883,
+# so existing Node-RED flows and Grafana data sources keep working unchanged.
+#
+# `docker compose up -d` reuses images already on this computer (works offline).
+# To update everything to the newest images, run:
+#   docker compose up -d --pull always
+
+# Fixes the container names (digitalisation-aio-package-<service>-1) no matter
+# what the folder is called, e.g. "Digitalisation-AIO-Package-main" from a ZIP download.
+name: digitalisation-aio-package
+
 networks:
-    digi_pkg:
+  digi_pkg:
+
+volumes:
+  # Docker-managed storage inside Docker's own Linux VM: avoids Mac/Windows
+  # file-permission problems and survives image updates.
+  # The PostgreSQL major version is in the name: data from one major cannot be
+  # opened by another, so a new major gets a fresh, empty volume automatically.
+  postgres-18-data:
 
 services:
   postgres:
-    image: timescale/timescaledb-ha:pg16
+    # pg18 = newest PostgreSQL 18.x + TimescaleDB build (the newest major published
+    # for this image). To move to a new major (e.g. pg19), change the tag here AND
+    # the volume name above and below to postgres-19-data.
+    image: timescale/timescaledb-ha:pg18
     ports:
-      - "5432:5432"
+      - "15432:5432"
     restart: unless-stopped
     environment:
       POSTGRES_PASSWORD: $POSTGRES_PASSWORD
-    volumes: 
-      - "./postgres-16-data:/var/lib/postgresql/data"
-#      - "./postgres-home:/home"
+    volumes:
+      # This image keeps its data in /home/postgres/pgdata/data, not /var/lib/postgresql/data.
+      - "postgres-18-data:/home/postgres/pgdata"
     networks:
       - digi_pkg
-  
+
   mosquitto:
-    image: eclipse-mosquitto:latest
+    # "2" = newest Mosquitto 2.x; a future 3.x will not be picked up by surprise.
+    image: eclipse-mosquitto:2
     restart: unless-stopped
     ports:
-      - "1883:1883"
-      - "9001:9001"
+      - "11883:1883"
+      # Uncomment together with a `listener 9001` + `protocol websockets`
+      # block in mosquitto-data/config/mosquitto.conf to enable MQTT over WebSockets.
+      # - "19001:9001"
     volumes:
       - "./mosquitto-data:/mosquitto"
     networks:
       - digi_pkg
-  
+
   nodered:
-    image: nodered/node-red:latest-22
+    # "5" = newest Node-RED 5.x, which runs on Node.js 24 (same image as "latest" today).
+    # A future Node-RED 6 or Node.js change will not be picked up by surprise.
+    image: nodered/node-red:5
     ports:
-      - "1880:1880"
+      - "11880:1880"
     restart: unless-stopped
     volumes:
       - "./nodered-data:/data"
     environment:
-      NODE_RED_ENABLE_SAFE_MODE: false
+      NODE_RED_ENABLE_SAFE_MODE: "false"
     networks:
       - digi_pkg
-   
+
   grafana:
-    image: grafana/grafana-oss
+    # grafana/grafana-oss stopped receiving updates at Grafana 12.4; grafana/grafana is the same OSS image.
+    image: grafana/grafana:latest
     user: "1000:1000"
     restart: unless-stopped
     environment:
       # increases the log level from info to debug
-      #- GF_LOG_LEVEL=debug
+      # GF_LOG_LEVEL: debug
       GF_SECURITY_ADMIN_USER: $GRAFANA_USER
       GF_SECURITY_ADMIN_PASSWORD: $GRAFANA_PASSWORD
     ports:
-      - '3000:3000'
+      - "13000:3000"
     volumes:
-      - './grafana-data:/var/lib/grafana'
+      - "./grafana-data:/var/lib/grafana"
     networks:
       - digi_pkg
-      
+
   openplc-runtime:
     image: ghcr.io/autonomy-logic/openplc-runtime:latest
-    container_name: digitalisation-aio-package-openplc-runtime-1
     ports:
+      # Must stay 8443: the OpenPLC Editor has this port built in.
       - "8443:8443"
     cap_add:
       - SYS_NICE
       - SYS_RESOURCE
-    volumes:
-      - './openplc-runtime-data:/var/run/runtime'
+    # In-memory folder instead of a folder on your disk. The runtime creates Unix
+    # sockets and a SQLite database here, which macOS shared folders cannot hold.
+    # Everything in it (runtime login, retained variables) resets when the
+    # container stops; re-create the login from the OpenPLC Editor after a restart.
+    tmpfs:
+      - /var/run/runtime
     restart: unless-stopped
     networks:
       - digi_pkg
