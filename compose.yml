@@ -6,6 +6,7 @@
 #   PostgreSQL            localhost:15432          (standard 5432)
 #   MQTT (Mosquitto)      localhost:11883          (standard 1883)
 #   MQTT WebSockets       localhost:19001          (standard 9001, disabled by default)
+#   Network Visualiser    http://localhost:18080   (standard 8080)
 #   OpenPLC Runtime       8443  <- the one exception: the OpenPLC Editor only connects to 8443
 #
 # Containers still talk to each other on the standard internal ports, e.g.
@@ -106,6 +107,19 @@ services:
     # container stops; re-create the login from the OpenPLC Editor after a restart.
     tmpfs:
       - /var/run/runtime
+    restart: unless-stopped
+    networks:
+      - digi_pkg
+
+  visualiser:
+    # Standalone web page that illustrates computer networking concepts.
+    image: ctch3ng/digitalisation-visualiser:latest
+    # The image is currently built for Intel/AMD (amd64) only. This line lets
+    # Apple Silicon Macs run it through Docker Desktop's emulation without a
+    # warning. Remove it once the image is also published for arm64.
+    platform: linux/amd64
+    ports:
+      - "18080:8080"
     restart: unless-stopped
     networks:
       - digi_pkg

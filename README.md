@@ -26,12 +26,14 @@ To use an older version, clone its branch instead, e.g. `git clone -b v2 https:/
 - ✅ PostgreSQL 18 (TimescaleDB), Node-RED 5, latest Grafana and Mosquitto 2
 - ✅ Host ports moved to standard + 10000 to avoid clashes with existing software
 - ✅ Works on macOS, Windows (WSL2) and Linux
+- ✅ New: Network Visualiser for learning computer networking concepts
 
 ## Components
 - **Node-RED**: Automates workflows and orchestrates communication.
 - **PostgreSQL**: Manages and stores time-series data.
 - **Mosquitto**: Enables MQTT-based messaging between services.
 - **Grafana**: Provides data visualisation and analytics.
+- **Network Visualiser**: An interactive web page that helps you understand concepts in computer networking. Written in JavaScript with the help of Grok (xAI).
 - **OpenPLC Runtime**: For running PLC programs (Modbus TCP/IP Enabled) - OpenPLC Editor needed to be downloaded and installed separately [https://autonomylogic.com/](https://autonomylogic.com/).
 
 ---
@@ -104,6 +106,7 @@ Note: `docker compose start` and the play button in Docker Desktop never update 
 | Grafana | [http://localhost:13000](http://localhost:13000) | `digitalisation-aio-package-grafana-1:3000` |
 | PostgreSQL | `localhost:15432` | `digitalisation-aio-package-postgres-1:5432` |
 | MQTT (Mosquitto) | `localhost:11883` | `digitalisation-aio-package-mosquitto-1:1883` |
+| Network Visualiser | [http://localhost:18080](http://localhost:18080) | `digitalisation-aio-package-visualiser-1:8080` |
 | OpenPLC Runtime | `localhost:8443` via the OpenPLC Editor (download and install separately) | `digitalisation-aio-package-openplc-runtime-1:8443` |
 
 OpenPLC stays on 8443 because the OpenPLC Editor only connects to that port. Its data lives in memory, so after the container restarts, create the runtime login again from the Editor.
@@ -147,6 +150,12 @@ Note: Docker containers can reach out to each other via their container names; b
  - Mosquitto: `digitalisation-aio-package-mosquitto-1`
  - Grafana: `digitalisation-aio-package-grafana-1`
  - OpenPLC Runtime: `digitalisation-aio-package-openplc-runtime-1`
+ - Network Visualiser: `digitalisation-aio-package-visualiser-1`
+
+# Network Visualiser
+Open [http://localhost:18080](http://localhost:18080) in your web browser. The visualiser is a standalone web page: it needs no set-up and does not connect to the other services.
+
+🍎 On Apple Silicon Macs (M1 and later), the visualiser runs through Docker Desktop's Intel emulation, so it may take a little longer to start. If it does not start, turn on **Use Rosetta for x86_64/amd64 emulation on Apple Silicon** in Docker Desktop → Settings → General.
 
 # [Optional] Updating Mosquitto's credentials (Again, you can skip this if you just want to give it a test drive)
 - Enter the Mosquitto container:

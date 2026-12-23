@@ -2,7 +2,15 @@
 
 All notable changes to this project will be documented in this file.
 
-## [2.1.0] - 2026-12-21
+## [3.1.0] - 2026-12-24
+
+### Added
+- Network Visualiser (`ctch3ng/digitalisation-visualiser`): a standalone web page for learning computer networking concepts, at http://localhost:18080. Written in JavaScript with the help of Grok (xAI).
+
+## [3.0.0] - 2026-12-21
+
+### ⚠️ BREAKING CHANGES
+- Host ports changed (standard port + 10000), PostgreSQL 16 → 18, Node-RED 4 → 5. Version 2.x stays available on the `v2` branch.
 
 ### Changed
 - Host ports are now the standard port + 10000 (Node-RED 11880, Grafana 13000, PostgreSQL 15432, MQTT 11883); OpenPLC stays on 8443. Ports between containers are unchanged.
